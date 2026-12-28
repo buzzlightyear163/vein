@@ -5,7 +5,7 @@ export const CONFIG = {
   // X (Twitter) profile of the coin.
   x: 'https://x.com/',
   // Public domain, for share links.
-  domain: 'https://vein.example',
+  domain: 'https://minevein.fun',
   // Fee wallet that pays the miners. Shown on the payouts section once set.
   feeWallet: '',
   // Lowest number of leading zero bits that counts as a proof.
