@@ -1,7 +1,7 @@
 // Fill these in at launch. Nothing else in the code needs to change.
 export const CONFIG = {
   // Contract address (CA) of $VEIN on pump.fun. Leave empty until launch.
-  ca: 'GSQUZi8QNA9D2nB7JKYEGSp6Y9xuj1bVwSQcfdQedgxQ',
+  ca: 'Bvg2TTbb7cavdk8SNKtL8fLyBWnnG9WNWLtDtLAtpump',
   // X (Twitter) profile of the coin.
   x: 'https://x.com/',
   // Public domain, for share links.
