@@ -1,0 +1,96 @@
+/// miner.blood: the VEIN kernel.
+///
+/// A proof is a nonce that makes sha256(prefix || nonce) start with enough zero bits.
+/// The prefix is written by the page: "vein1:" + latest Solana blockhash + ":" + miner address + ":".
+/// The nonce is 8 bytes, little-endian: low 32 bits = `lo`, high 32 bits = `hi`.
+namespace vein_core
+
+/// Number of leading zero bits in a 32-byte digest.
+pub fn zeros(d: [u8; 32]) -> u32 {
+    let z: u32 = 0
+    let i: u64 = 0
+    let done = false
+    while i < 32 && !done {
+        let b: u32 = d[i].to_u32()
+        if b == 0 {
+            z += 8
+        } else {
+            let m: u32 = 0x80
+            while (b & m) == 0 {
+                z += 1
+                m = m >> 1
+            }
+            done = true
+        }
+        i += 1
+    }
+    z
+}
+
+/// sha256(prefix || nonce), nonce = hi:lo as 8 little-endian bytes.
+pub fn hash_at(prefix: [u8], hi: u32, lo: u32) -> [u8; 32] {
+    let n: [u8; 8] = [0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8]
+    n[0] = (lo & 0xff).to_u8()
+    n[1] = ((lo >> 8) & 0xff).to_u8()
+    n[2] = ((lo >> 16) & 0xff).to_u8()
+    n[3] = ((lo >> 24) & 0xff).to_u8()
+    n[4] = (hi & 0xff).to_u8()
+    n[5] = ((hi >> 8) & 0xff).to_u8()
+    n[6] = ((hi >> 16) & 0xff).to_u8()
+    n[7] = ((hi >> 24) & 0xff).to_u8()
+    let h = std.crypto.Sha256.new()
+    h.update(prefix)
+    h.update(n)
+    h.finish()
+}
+
+/// Scan `iters` nonces from `start`. Returns (best zero bits << 32) | index of the best nonce.
+@export("vein_scan")
+@overflow(wrap)
+pub fn vein_scan(prefix: [u8], hi: u32, start: u32, iters: u32) -> u64 {
+    let best: u32 = 0
+    let best_i: u32 = 0
+    let i: u32 = 0
+    while i < iters {
+        let z = zeros(hash_at(prefix, hi, start + i))
+        if z > best {
+            best = z
+            best_i = i
+        }
+        i += 1
+    }
+    (best.to_u64() << 32) | best_i.to_u64()
+}
+
+/// Zero bits of one nonce, so the page can double-check a proof with the same kernel.
+@export("vein_check")
+pub fn vein_check(prefix: [u8], hi: u32, lo: u32) -> u32 { zeros(hash_at(prefix, hi, lo)) }
+
+/// Keep-alive anchor for the export set.
+@export("vein_root")
+pub fn root(flag: u32) -> u32 {
+    if flag == 0x5645_494e {
+        let one: [u8; 1] = [0u8]
+        let _ = vein_scan(one, 0u32, 0u32, 1u32)
+        let _ = vein_check(one, 0u32, 0u32)
+    }
+    0x5645_494e
+}
+
+test "zero bits" {
+    let d: [u8; 32] = std.crypto.sha256(std.bytes.of_str("abc").view_of())
+    // sha256("abc") = ba7816bf... -> first byte 0xba = 1011_1010 -> 0 leading zeros
+    assert zeros(d) == 0
+    let e: [u8; 32] = [0u8; 32]
+    assert zeros(e) == 256
+}
+
+test "scan finds a nonce with zero bits" {
+    let pv = std.bytes.of_str("vein1:test:")
+    let p = pv.view_of()
+    let r = vein_scan(p, 7u32, 0u32, 4096u32)
+    let z = (r >> 32).to_u32()
+    let i = (r & 0xffff_ffff).to_u32()
+    assert z >= 8
+    assert vein_check(p, 7u32, i) == z
+}

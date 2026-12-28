@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VEIN docs</title>
+<meta name="description" content="How VEIN mining works: the challenge, the proof, the score and the daily payout of creator fees.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;700&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body class="docs">
+<header class="top">
+  <a class="brand" href="index.html" aria-label="VEIN home">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 29V17M16 17C16 11 10 9 7 3M16 17c0-6 6-8 9-14M16 22c-3-2-6-2-8-5M16 21c3-1 5-3 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    <span>VEIN</span>
+  </a>
+  <nav aria-label="Sections"><a href="index.html#mine">Mine</a><a href="#proof">Proof</a><a href="#score">Score</a><a href="#payout">Payout</a><a href="#kernel">Kernel</a></nav>
+  <a class="buy" data-buy href="https://pump.fun">Buy $VEIN</a>
+</header>
+<main class="wrap doc">
+  <h1>How VEIN works</h1>
+  <p class="lede">VEIN turns a browser tab into a miner. The work is real SHA-256 proof-of-work, done by a kernel written in Blood and compiled to WebAssembly. The reward is a share of $VEIN's creator fees.</p>
+
+  <h2 id="proof">1. The proof</h2>
+  <p>The page asks for Solana's latest blockhash every 30 seconds. That blockhash is the round. For each try, the kernel hashes these bytes:</p>
+  <pre><code>"vein1:" + blockhash + ":" + your address + ":" + nonce (8 bytes, little-endian)</code></pre>
+  <p>It counts the zero bits at the front of the SHA-256 digest. A digest with at least the target number of zero bits (26 at launch) is a proof. On average a 26-bit proof takes about 67 million tries.</p>
+
+  <h2 id="check">2. The check</h2>
+  <p>The page sends the address, the blockhash and the nonce to <code>/api/submit</code>. The server rebuilds the bytes, hashes them with its own SHA-256, asks Solana whether the blockhash is still valid (about 60 to 90 seconds), and stores the proof once. A proof sent twice counts once.</p>
+
+  <h2 id="score">3. The score</h2>
+  <p>Each proof scores 2<sup>bits − target</sup>. A 26-bit proof scores 1, a 27-bit proof 2, a 28-bit proof 4. The score resets at 00:00 UTC.</p>
+
+  <h2 id="payout">4. The payout</h2>
+  <p>$VEIN's creator fees collect in the fee wallet. Once a day, the fees of the day before go to its top 50 scores, in proportion to score. One wallet gets at most 5% of a day's fees, and what the cap leaves over goes into the next day's pool. Each payout is posted with its transaction. If nothing traded, there is nothing to pay.</p>
+
+  <h2 id="kernel">5. The kernel</h2>
+  <p>The source is in <code>blood/miner.blood</code>. Build it with Blood 0.0.25:</p>
+  <pre><code>blood build vein_core.root -o public/vein.wasm --emit cdylib --target wasm32-unknown-unknown --release</code></pre>
+  <p>It exports <code>vein_scan(prefix, hi, start, iters)</code>, which returns the best zero-bit count of a batch and its index, and <code>vein_check(prefix, hi, lo)</code> for one nonce.</p>
+
+  <h2 id="trust">6. What you trust</h2>
+  <p>Not audited. The dev holds the fee wallet, and the VEIN server keeps the score. Both are public, so anyone can check them. Blood itself is early pre-alpha. VEIN is independent and is not affiliated with Anomaly or the Blood project.</p>
+</main>
+<footer class="foot"><div class="wrap foot-in"><p><b>VEIN</b> · mined in Blood</p><p>Not affiliated with Anomaly or the Blood project.</p><p><a href="index.html">Back to the miner</a></p></div></footer>
+<script type="module" src="./src/docs.js"></script>
+</body>
+</html>

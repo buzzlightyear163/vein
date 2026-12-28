@@ -1,0 +1,10 @@
+/// vein_core: the VEIN miner kernel. SHA-256 proof-of-work, compiled to wasm32 for the browser.
+/// Freestanding: no host imports, no capabilities, only its own `vein_*` exports.
+Package {
+    name: "vein_core"
+    version: "0.1.0"
+    entry: "vein_core.root"
+    caps: []
+    test_caps: []
+    ffi: Ffi { symbols: ["vein_*"] }
+}

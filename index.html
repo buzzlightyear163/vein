@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VEIN, mined in Blood</title>
+<meta name="claude:search" content="VEIN is a browser miner for a Solana memecoin. The page runs a SHA-256 proof-of-work kernel written in the Blood language and compiled to WebAssembly, with a live vessel-network picture, a speed duel against JavaScript, the kernel source and the payout rules. Dark page in near-black and blood red with a big serif headline.">
+<meta name="description" content="The first miner written in Blood. Your browser runs a WebAssembly kernel compiled from Blood and mines proofs against the latest Solana block. Creator fees go to the miners.">
+<meta property="og:title" content="VEIN, mined in Blood">
+<meta property="og:description" content="The first miner written in Blood. Mine in your browser, get paid in creator fees.">
+<meta property="og:image" content="og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;700&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#mine" aria-label="VEIN home">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 29V17M16 17C16 11 10 9 7 3M16 17c0-6 6-8 9-14M16 22c-3-2-6-2-8-5M16 21c3-1 5-3 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    <span>VEIN</span>
+  </a>
+  <nav aria-label="Sections">
+    <a href="#mine">Mine</a><a href="#duel">Duel</a><a href="#kernel">Kernel</a><a href="#payouts">Payouts</a><a href="docs.html">Docs</a>
+  </nav>
+  <div class="ca"><span class="lbl">CA</span><span data-ca class="mono">after launch</span><button data-copy type="button">Copy</button></div>
+  <a class="buy" data-buy href="https://pump.fun">Buy $VEIN</a>
+</header>
+
+<main>
+<section class="hero" id="mine">
+  <div class="pitch">
+    <p class="tag"><span class="dot" aria-hidden="true"></span>The first miner written in Blood</p>
+    <h1>Mined<br><em>in Blood.</em></h1>
+    <p class="lede">Your browser runs a 13&nbsp;KB WebAssembly kernel compiled from Blood, the new systems language from Anomaly. It races SHA-256 against Solana's latest block, and every proof counts toward the daily payout of creator fees.</p>
+    <form class="rig" onsubmit="return false">
+      <label for="addr">Your Solana address</label>
+      <div class="row">
+        <input id="addr" name="addr" autocomplete="off" spellcheck="false" placeholder="Paste it here, no wallet needed">
+        <button id="go" type="button">Start mining</button>
+      </div>
+      <div class="row small">
+        <div class="threads" role="group" aria-label="Threads">
+          <button id="less" type="button" aria-label="Fewer threads">−</button>
+          <span id="threads" role="status">1 thread</span>
+          <button id="more" type="button" aria-label="More threads">+</button>
+        </div>
+        <p id="status" class="status" role="status">Nothing to sign. Stop whenever you like.</p>
+      </div>
+    </form>
+  </div>
+
+  <figure class="scope">
+    <canvas id="veins" aria-label="A network of blood vessels. Each pulse is a batch of hashes, each light at a tip is a proof."></canvas>
+    <div class="read tl"><span><i id="net" data-state=""></i>Round</span><b id="round">…</b><small id="hash">fetching the latest block</small></div>
+    <div class="read tr"><span>Target</span><b><span id="target">26</span> bits</b><small>zero bits at the front</small></div>
+    <dl class="gauges">
+      <div><dt>Speed</dt><dd id="speed">0 H/s</dd></div>
+      <div><dt>Tries</dt><dd id="tries">0</dd></div>
+      <div><dt>Best</dt><dd id="best">0 bits</dd></div>
+      <div><dt>Proofs</dt><dd id="proofs">0</dd></div>
+    </dl>
+    <figcaption>Each pulse is one batch of hashes. Each light at a tip is a proof.</figcaption>
+  </figure>
+</section>
+
+<section class="band proofs-band">
+  <div class="wrap two">
+    <div>
+      <h2>Your proofs</h2>
+      <p>A proof is a hash with at least <b data-target>26</b> zero bits at the front. The page sends it with your address, the server checks it again with its own SHA-256, and only then it counts.</p>
+      <div class="besthash"><span id="bh-label">Your best hash so far</span><code id="bh">Start mining to see it. The red part is the zero bits.</code></div>
+    </div>
+    <ol id="log" class="log" aria-live="polite"></ol>
+  </div>
+</section>
+
+<section class="band" id="duel">
+  <div class="wrap">
+    <h2>Same hash. Two languages.</h2>
+    <p class="intro">Press run. Your browser hashes for three seconds with the Blood kernel, then three seconds with the same SHA-256 loop written in plain JavaScript. Nothing leaves your device, and the numbers are yours, not ours.</p>
+    <div class="duel">
+      <div class="lane"><span class="who">Blood → WebAssembly</span><div class="track"><i id="bar-blood" class="fill blood"></i></div><b id="rate-blood">–</b></div>
+      <div class="lane"><span class="who">Plain JavaScript</span><div class="track"><i id="bar-js" class="fill js"></i></div><b id="rate-js">–</b></div>
+      <div class="duel-foot"><button id="duel-go" type="button">Run the duel</button><p id="verdict">Both run the same work: sha256(prefix + nonce) and a count of zero bits.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band how">
+  <div class="wrap">
+    <h2>How a proof is made</h2>
+    <ol class="steps">
+      <li><b>The challenge</b><p>Every round starts from Solana's newest blockhash, fetched every 30 seconds. Nobody can mine a round before it exists.</p></li>
+      <li><b>The work</b><p>The kernel hashes <code>vein1:blockhash:address:nonce</code> again and again. Each extra zero bit at the front is twice as rare.</p></li>
+      <li><b>The check</b><p>A hash that reaches the target is a proof. The server recomputes it, checks that the blockhash is still valid and counts it once.</p></li>
+      <li><b>The payout</b><p>Once a day the creator fees in the fee wallet go to the top miners, in proportion to their score, with a 5% cap per wallet. Every payout is listed with its transaction.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band" id="kernel">
+  <div class="wrap two code-wrap">
+    <div>
+      <h2>The kernel, in Blood</h2>
+      <p>This is the code your browser runs, before it is compiled. Blood checks ownership and overflow at compile time, and the module needs no imports from the page.</p>
+      <p class="mono note">blood build vein_core.root --emit cdylib<br>--target wasm32-unknown-unknown --release</p>
+      <p class="mono note">blood 0.0.25 · 12.9 KB · exports vein_scan, vein_check</p>
+    </div>
+    <div class="codebox">
+      <div class="codebar"><span>blood/miner.blood</span><button id="copy-code" type="button">Copy</button></div>
+      <pre><code id="code">pub fn zeros(d: [u8; 32]) -&gt; u32 {
+    let z: u32 = 0
+    let i: u64 = 0
+    let done = false
+    while i &lt; 32 &amp;&amp; !done {
+        let b: u32 = d[i].to_u32()
+        if b == 0 {
+            z += 8
+        } else {
+            let m: u32 = 0x80
+            while (b &amp; m) == 0 {
+                z += 1
+                m = m &gt;&gt; 1
+            }
+            done = true
+        }
+        i += 1
+    }
+    z
+}
+
+/// sha256(prefix || nonce), nonce = hi:lo as 8 little-endian bytes.
+pub fn hash_at(prefix: [u8], hi: u32, lo: u32) -&gt; [u8; 32] {
+    let n: [u8; 8] = [0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8]
+    n[0] = (lo &amp; 0xff).to_u8()
+    n[1] = ((lo &gt;&gt; 8) &amp; 0xff).to_u8()
+    n[2] = ((lo &gt;&gt; 16) &amp; 0xff).to_u8()
+    n[3] = ((lo &gt;&gt; 24) &amp; 0xff).to_u8()
+    n[4] = (hi &amp; 0xff).to_u8()
+    n[5] = ((hi &gt;&gt; 8) &amp; 0xff).to_u8()
+    n[6] = ((hi &gt;&gt; 16) &amp; 0xff).to_u8()
+    n[7] = ((hi &gt;&gt; 24) &amp; 0xff).to_u8()
+    let h = std.crypto.Sha256.new()
+    h.update(prefix)
+    h.update(n)
+    h.finish()
+}
+
+/// Scan `iters` nonces from `start`. Returns (best zero bits &lt;&lt; 32) | index of the best nonce.
+@export(&quot;vein_scan&quot;)
+@overflow(wrap)
+pub fn vein_scan(prefix: [u8], hi: u32, start: u32, iters: u32) -&gt; u64 {
+    let best: u32 = 0
+    let best_i: u32 = 0
+    let i: u32 = 0
+    while i &lt; iters {
+        let z = zeros(hash_at(prefix, hi, start + i))
+        if z &gt; best {
+            best = z
+            best_i = i
+        }
+        i += 1
+    }
+    (best.to_u64() &lt;&lt; 32) | best_i.to_u64()
+}</code></pre>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="payouts">
+  <div class="wrap">
+    <h2>Creator fees, paid to miners</h2>
+    <div class="rules">
+      <div><b>Score</b><p>Each verified proof scores 2 to the power of its bits above the target. A 28-bit proof is worth four 26-bit proofs.</p></div>
+      <div><b>When</b><p>Once a day, from the fee wallet, to the top 50 scores of the day before. One wallet gets at most 5%, and what the cap leaves over goes into the next day's pool.</p></div>
+      <div><b>Fee wallet</b><p class="mono" id="wallet">Shown here at launch.</p></div>
+    </div>
+    <div class="scroll">
+      <table class="table">
+        <thead><tr><th>#</th><th>Miner</th><th>Proofs</th><th>Score</th><th>Share</th></tr></thead>
+        <tbody id="board"><tr><td colspan="5" class="empty">Loading today's ranking…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band coin">
+  <div class="wrap coin-in">
+    <div>
+      <h2>$VEIN</h2>
+      <p>Launched on pump.fun. Its creator fees are the reward pool, so the more it trades, the more the miners split.</p>
+    </div>
+    <div class="ca-big">
+      <span class="lbl">Contract address</span>
+      <span data-ca-full class="mono">The address appears here at launch.</span>
+      <div class="ca-actions"><button data-copy type="button">Copy</button><a class="buy" data-buy href="https://pump.fun">Buy on pump.fun</a><a class="ghost" data-x href="https://x.com/">Follow on X</a></div>
+    </div>
+  </div>
+</section>
+
+<section class="band faq">
+  <div class="wrap">
+    <h2>Questions</h2>
+    <details><summary>Is this real mining?</summary><p>It is real proof-of-work: your device does the hashing and the server checks every proof. The reward is not new coins. It is a share of $VEIN's creator fees, paid from the fee wallet.</p></details>
+    <details><summary>Does it cost anything?</summary><p>Only power. You paste an address, you never connect or sign anything. Phones work, but they run warm.</p></details>
+    <details><summary>Why Blood?</summary><p>Blood came out on 22 December. It compiles to small, fast WebAssembly with no garbage collector, which is exactly what a miner in a browser tab needs. VEIN is the first miner built with it.</p></details>
+    <details><summary>Is VEIN made by Anomaly?</summary><p>No. VEIN is an independent project that uses the open-source Blood language. It is not made, endorsed or reviewed by Anomaly or the Blood team.</p></details>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <p><b>VEIN</b> · mined in Blood</p>
+    <p>Not audited. Memecoins can go to zero. The dev holds the fee wallet and the server counts the score; both are public. Not affiliated with Anomaly or the Blood project.</p>
+    <p><a href="docs.html">Docs</a> · <a data-x href="https://x.com/">X</a> · <a href="https://github.com/anomalyco/blood">Blood language</a></p>
+  </div>
+</footer>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
