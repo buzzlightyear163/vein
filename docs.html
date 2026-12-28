@@ -24,12 +24,12 @@
   <p class="lede">VEIN turns a browser tab into a miner. The work is real SHA-256 proof-of-work, done by a kernel written in Blood and compiled to WebAssembly. The reward is a share of $VEIN's creator fees.</p>
 
   <h2 id="proof">1. The proof</h2>
-  <p>The page asks for Solana's latest blockhash every 30 seconds. That blockhash is the round. For each try, the kernel hashes these bytes:</p>
+  <p>The server fetches a fresh Solana blockhash about every 30 seconds, and the page picks up the newest one. That blockhash is the round. For each try, the kernel hashes these bytes:</p>
   <pre><code>"vein1:" + blockhash + ":" + your address + ":" + nonce (8 bytes, little-endian)</code></pre>
   <p>It counts the zero bits at the front of the SHA-256 digest. A digest with at least the target number of zero bits (26 at launch) is a proof. On average a 26-bit proof takes about 67 million tries.</p>
 
   <h2 id="check">2. The check</h2>
-  <p>The page sends the address, the blockhash and the nonce to <code>/api/submit</code>. The server rebuilds the bytes, hashes them with its own SHA-256, asks Solana whether the blockhash is still valid (about 60 to 90 seconds), and stores the proof once. A proof sent twice counts once.</p>
+  <p>The page sends the address, the blockhash and the nonce to the VEIN server. The server rebuilds the bytes, hashes them with its own SHA-256, checks that the blockhash is one it fetched from Solana in the last two minutes, and stores the proof once. A proof sent twice counts once.</p>
 
   <h2 id="score">3. The score</h2>
   <p>Each proof scores 2<sup>bits − target</sup>. A 26-bit proof scores 1, a 27-bit proof 2, a 28-bit proof 4. The score resets at 00:00 UTC.</p>

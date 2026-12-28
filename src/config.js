@@ -10,6 +10,7 @@ export const CONFIG = {
   feeWallet: '',
   // Lowest number of leading zero bits that counts as a proof.
   targetBits: 26,
-  // Public Solana RPC used by the page when /api/challenge is not reachable.
-  publicRpc: 'https://api.mainnet-beta.solana.com'
+  // The score server (Supabase). The key is a publishable one: it can only call vein_state and vein_submit.
+  api: 'https://vbwoptxrrmamcbeurjlo.supabase.co',
+  publicKey: 'sb_publishable_IIKP_HPcqoaa-1Zjq0Yl-w_SoVt7cY4'
 };

@@ -94,7 +94,7 @@
     <ol class="steps">
       <li><b>The challenge</b><p>Every round starts from Solana's newest blockhash, fetched every 30 seconds. Nobody can mine a round before it exists.</p></li>
       <li><b>The work</b><p>The kernel hashes <code>vein1:blockhash:address:nonce</code> again and again. Each extra zero bit at the front is twice as rare.</p></li>
-      <li><b>The check</b><p>A hash that reaches the target is a proof. The server recomputes it, checks that the blockhash is still valid and counts it once.</p></li>
+      <li><b>The check</b><p>A hash that reaches the target is a proof. The server recomputes it, checks that the round is still open and counts it once.</p></li>
       <li><b>The payout</b><p>Once a day the creator fees in the fee wallet go to the top miners, in proportion to their score, with a 5% cap per wallet. Every payout is listed with its transaction.</p></li>
     </ol>
   </div>

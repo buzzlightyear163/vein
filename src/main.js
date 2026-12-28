@@ -30,24 +30,23 @@ function setupLinks() {
 
 // ---------- challenge: the latest Solana blockhash ----------
 let challenge = null;
-async function rpcBlockhash(url) {
-  const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getLatestBlockhash', params: [{ commitment: 'confirmed' }] }) });
-  const j = await r.json();
-  return { blockhash: j.result.value.blockhash, slot: j.result.context.slot, source: 'live' };
+async function call(fn, args = {}) {
+  const r = await fetch(`${CONFIG.api}/rest/v1/rpc/${fn}`, { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json', apikey: CONFIG.publicKey }, body: JSON.stringify(args) });
+  if (!r.ok) throw new Error('server ' + r.status);
+  return r.json();
 }
 async function getChallenge() {
   try {
-    const r = await fetch('api/challenge', { cache: 'no-store' });
-    if (r.ok) { const j = await r.json(); if (j.blockhash) return { ...j, source: 'live' }; }
+    const j = await call('vein_state');
+    renderBoard(j.rows);
+    if (j.round) return { ...j.round, source: 'live' };
   } catch {}
-  try { return await rpcBlockhash(CONFIG.publicRpc); } catch {}
-  // offline (for example inside a preview that blocks the network): mining still runs, nothing can be sent
-  const day = new Date().toISOString().slice(0, 10);
-  return { blockhash: 'offline-' + day, slot: 0, source: 'offline' };
+  // the server is out of reach (for example inside a preview that blocks the network): mining still runs, nothing can be sent
+  return { blockhash: 'offline-' + new Date().toISOString().slice(0, 10), slot: 0, source: 'offline' };
 }
 function showChallenge() {
   $('round').textContent = challenge.source === 'live' ? `slot ${challenge.slot.toLocaleString('en-US')}` : 'offline';
-  $('hash').textContent = challenge.source === 'live' ? short(challenge.blockhash) : 'no network: practice round';
+  $('hash').textContent = challenge.source === 'live' ? short(challenge.blockhash) : 'no server: practice round';
   $('net').dataset.state = challenge.source;
 }
 
@@ -95,9 +94,8 @@ async function foundProof(m) {
   proofLog.unshift(p); renderProofs();
   if (challenge.source !== 'live') { p.state = 'practice'; renderProofs(); return; }
   try {
-    const r = await fetch('api/submit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ address: addr, blockhash: p.blockhash, hi: p.hi, lo: p.lo }) });
-    const j = await r.json().catch(() => ({}));
-    p.state = r.ok && j.ok ? (j.stored ? 'counted' : 'verified') : (j.reason || 'refused');
+    const j = await call('vein_submit', { p_address: addr, p_blockhash: p.blockhash, p_hi: p.hi, p_lo: p.lo });
+    p.state = j.ok ? 'counted' : (j.reason || 'refused');
   } catch { p.state = 'not sent'; }
   renderProofs();
 }
@@ -139,7 +137,7 @@ async function start() {
   workers.forEach((w, i) => w.postMessage({ type: 'job', id: jobId, prefix, hi: (base + i * 0x01000000) >>> 0, target: CONFIG.targetBits }));
   document.body.dataset.mining = '1';
   $('go').disabled = false; $('go').textContent = 'Stop mining';
-  status(challenge.source === 'live' ? `Mining on ${threads} thread${threads > 1 ? 's' : ''}. New round every 30 seconds.` : 'No network here, so this is a practice round. Proofs are found but not sent.');
+  status(challenge.source === 'live' ? `Mining on ${threads} thread${threads > 1 ? 's' : ''}. New round every 30 seconds.` : 'The server is not answering, so this is a practice round. Proofs are found but not sent.');
 }
 
 function stop() {
@@ -152,7 +150,7 @@ function stop() {
 setInterval(async () => {
   if (!mining) return;
   const c = await getChallenge();
-  if (c.blockhash === challenge.blockhash) return;
+  if (!mining || c.blockhash === challenge.blockhash) return;
   challenge = c; showChallenge(); jobId++;
   const prefix = prefixFor(minedFor);
   const base = (Math.random() * 2 ** 32) >>> 0;
@@ -190,16 +188,10 @@ async function duel() {
 }
 
 // ---------- ranking ----------
-async function board() {
-  const el = $('board');
-  try {
-    const r = await fetch('api/board', { cache: 'no-store' });
-    const j = await r.json();
-    if (!j.rows || !j.rows.length) throw new Error(j.reason || 'empty');
-    el.innerHTML = j.rows.map((x, i) => `<tr><td>${i + 1}</td><td class="mono">${esc(short(x.address))}</td><td>${esc(x.proofs)}</td><td>${esc(Number(x.score).toLocaleString('en-US'))}</td><td>${(Number(x.share) * 100).toFixed(2)}%</td></tr>`).join('');
-  } catch {
-    el.innerHTML = '<tr><td colspan="5" class="empty">No proofs stored yet. The ranking starts when mining opens at launch.</td></tr>';
-  }
+function renderBoard(rows) {
+  $('board').innerHTML = rows && rows.length
+    ? rows.map((x, i) => `<tr><td>${i + 1}</td><td class="mono">${esc(short(x.address))}</td><td>${esc(x.proofs)}</td><td>${esc(Number(x.score).toLocaleString('en-US'))}</td><td>${(Number(x.share) * 100).toFixed(2)}%</td></tr>`).join('')
+    : '<tr><td colspan="5" class="empty">No proofs yet today. The first one takes the top spot.</td></tr>';
 }
 
 // ---------- boot ----------
@@ -217,4 +209,3 @@ $('copy-code').addEventListener('click', async () => {
   setTimeout(() => ($('copy-code').textContent = 'Copy'), 1400);
 });
 getChallenge().then((c) => { challenge = c; showChallenge(); });
-board();
